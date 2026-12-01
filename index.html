@@ -1,0 +1,1028 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Percent Power! — Marketplace Math</title>
+<style>
+  :root {
+    --bg: #fff8ec;
+    --panel: #ffffff;
+    --ink: #1a1a2e;
+    --muted: #6b6b7d;
+    --c1: #e85d5d;
+    --c2: #2ec4b6;
+    --c3: #e8a630;
+    --c4: #9d5cd6;
+    --c5: #4361ee;
+    --c6: #43aa8b;
+    --correct: #2bb673;
+    --wrong: #e63946;
+    --border: #e6dfd1;
+    --shadow: 0 4px 0 rgba(0,0,0,0.08);
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0; padding: 0;
+    font-family: 'Nunito', 'Avenir Next', system-ui, -apple-system, sans-serif;
+    background: var(--bg);
+    color: var(--ink);
+    min-height: 100vh;
+    -webkit-tap-highlight-color: transparent;
+  }
+  #app { max-width: 960px; margin: 0 auto; padding: 24px 20px 80px; }
+
+  /* Header bar */
+  .topbar {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 24px;
+  }
+  .logo {
+    font-size: 28px; font-weight: 900; letter-spacing: -0.5px;
+    color: var(--ink);
+  }
+  .logo .pct { color: var(--c1); }
+  .player-chip {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--panel); border: 2px solid var(--border);
+    border-radius: 999px; padding: 6px 14px; font-weight: 700; font-size: 14px;
+  }
+  .player-chip .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--c2); }
+  .player-chip button {
+    background: none; border: none; color: var(--muted); cursor: pointer;
+    font-size: 12px; padding: 0 0 0 8px; text-decoration: underline;
+  }
+
+  /* Buttons */
+  .btn {
+    display: inline-block; background: var(--c1); color: white;
+    border: none; border-radius: 14px; padding: 14px 24px;
+    font-family: inherit; font-weight: 800; font-size: 18px;
+    cursor: pointer; box-shadow: var(--shadow);
+    transition: transform 0.05s;
+  }
+  .btn:active { transform: translateY(2px); box-shadow: 0 2px 0 rgba(0,0,0,0.08); }
+  .btn.ghost {
+    background: var(--panel); color: var(--ink); border: 2px solid var(--border);
+  }
+  .btn.small { padding: 8px 16px; font-size: 14px; }
+
+  /* Name screen */
+  .center-card {
+    background: var(--panel); border: 2px solid var(--border);
+    border-radius: 24px; padding: 40px; text-align: center;
+    margin: 40px auto; max-width: 520px;
+    box-shadow: var(--shadow);
+  }
+  .center-card h1 { font-size: 36px; margin: 0 0 8px; }
+  .center-card p { color: var(--muted); margin: 0 0 24px; font-size: 16px; }
+  .name-input {
+    width: 100%; padding: 16px 20px; font-size: 22px; font-family: inherit;
+    border: 2px solid var(--border); border-radius: 14px;
+    text-align: center; font-weight: 700; color: var(--ink);
+    margin-bottom: 16px;
+  }
+  .name-input:focus { outline: none; border-color: var(--c5); }
+
+  /* Menu */
+  .menu-title { font-size: 32px; font-weight: 900; margin: 0 0 4px; }
+  .menu-sub { color: var(--muted); margin: 0 0 16px; font-size: 16px; }
+
+  /* Difficulty pills */
+  .diff-row {
+    display: flex; align-items: center; gap: 12px;
+    margin-bottom: 24px; flex-wrap: wrap;
+  }
+  .diff-label {
+    font-size: 14px; font-weight: 800; color: var(--muted);
+    text-transform: uppercase; letter-spacing: 0.5px;
+  }
+  .diff-pills {
+    display: inline-flex; gap: 4px;
+    background: var(--panel); border: 2px solid var(--border);
+    border-radius: 999px; padding: 4px;
+  }
+  .diff-pill {
+    border: none; background: transparent;
+    padding: 8px 14px; border-radius: 999px;
+    font-family: inherit; font-weight: 800; font-size: 14px;
+    cursor: pointer; color: var(--muted);
+    transition: background 0.15s, color 0.15s;
+  }
+  .diff-pill.active {
+    background: var(--ink); color: white;
+  }
+  .diff-pill .sub {
+    font-weight: 600; font-size: 11px; opacity: 0.7; margin-left: 4px;
+  }
+
+  .mode-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+  }
+  .mode-card {
+    background: var(--panel); border: 2px solid var(--border);
+    border-radius: 20px; padding: 20px; cursor: pointer;
+    text-align: left; transition: transform 0.1s;
+    box-shadow: var(--shadow);
+    border-top: 6px solid var(--c1);
+  }
+  .mode-card:hover { transform: translateY(-2px); }
+  .mode-card .num {
+    display: inline-flex; align-items: center; justify-content: center;
+    background: var(--c1); color: white;
+    width: 36px; height: 36px; border-radius: 10px;
+    font-weight: 900; font-size: 18px;
+    margin-bottom: 12px;
+  }
+  .mode-card h3 { margin: 0 0 4px; font-size: 18px; }
+  .mode-card .lesson { color: var(--muted); font-size: 13px; margin: 0 0 8px; font-weight: 700; }
+  .mode-card p { margin: 0 0 8px; font-size: 14px; color: #555; line-height: 1.4; }
+  .mode-card .pool-note {
+    font-size: 11px; color: var(--muted); font-weight: 700;
+    text-transform: uppercase; letter-spacing: 0.3px;
+  }
+
+  /* Play screen */
+  .play-head {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 16px; gap: 12px; flex-wrap: wrap;
+  }
+  .play-head .mode-tag {
+    background: var(--panel); border: 2px solid var(--border);
+    border-radius: 999px; padding: 6px 14px; font-weight: 800; font-size: 14px;
+  }
+  .progress {
+    height: 12px; background: var(--panel); border: 2px solid var(--border);
+    border-radius: 999px; overflow: hidden; margin-bottom: 16px;
+  }
+  .progress > div {
+    height: 100%; background: var(--c2); transition: width 0.3s;
+  }
+  .score-chip {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-weight: 800; font-size: 14px;
+  }
+
+  .qcard {
+    background: var(--panel); border: 2px solid var(--border);
+    border-radius: 24px; padding: 32px; box-shadow: var(--shadow);
+    min-height: 360px;
+  }
+  .qprompt {
+    font-size: 22px; font-weight: 800; line-height: 1.3; margin: 0 0 20px;
+  }
+  .qvisual { display: flex; justify-content: center; margin: 8px 0 20px; }
+  .qvisual svg { display: block; max-width: 100%; height: auto; }
+
+  .opts {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+    gap: 12px;
+  }
+  .opts.two-col { grid-template-columns: 1fr 1fr; }
+  .opt {
+    background: var(--panel); border: 2px solid var(--border);
+    border-radius: 14px; padding: 18px; font-size: 22px; font-weight: 800;
+    cursor: pointer; text-align: center; font-family: inherit; color: var(--ink);
+    transition: transform 0.05s, border-color 0.1s;
+  }
+  .opt:hover { border-color: var(--c5); }
+  .opt:active { transform: translateY(2px); }
+  .opt.correct { background: var(--correct); color: white; border-color: var(--correct); }
+  .opt.wrong { background: var(--wrong); color: white; border-color: var(--wrong); }
+  .opt.dim { opacity: 0.5; }
+
+  .feedback {
+    margin-top: 20px; padding: 16px 20px; border-radius: 14px;
+    font-weight: 700; font-size: 16px; line-height: 1.5;
+    display: none;
+  }
+  .feedback.show { display: block; }
+  .feedback.ok { background: #e6f7ef; color: #1b6e4a; border: 2px solid #b8e3cf; }
+  .feedback.no { background: #fdeaec; color: #8a1c2a; border: 2px solid #f5c4ca; }
+  .feedback .next {
+    display: inline-block; margin-top: 10px;
+    background: var(--ink); color: white;
+    padding: 8px 16px; border-radius: 10px; cursor: pointer;
+    font-size: 14px; font-weight: 800; border: none; font-family: inherit;
+  }
+
+  /* Input row for typed answer */
+  .typed {
+    display: flex; gap: 10px; align-items: center; justify-content: center;
+    margin-top: 16px;
+  }
+  .typed input {
+    width: 220px; padding: 14px 18px; font-size: 22px; font-weight: 800;
+    border: 2px solid var(--border); border-radius: 12px; text-align: center;
+    font-family: inherit;
+  }
+  .typed input:focus { outline: none; border-color: var(--c5); }
+  .typed-hint {
+    text-align: center; color: var(--muted); font-size: 13px;
+    font-weight: 700; margin-top: 8px;
+  }
+
+  /* Calculator (Mode 5) */
+  .calc-wrap {
+    display: grid; grid-template-columns: 1fr 240px; gap: 20px; margin-top: 16px;
+  }
+  @media (max-width: 700px) {
+    .calc-wrap { grid-template-columns: 1fr; }
+  }
+  .calc {
+    background: #1f2937; border-radius: 16px; padding: 12px;
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+  }
+  .calc .disp {
+    grid-column: 1 / -1; background: #0b1220; color: #4ade80;
+    font-family: 'Courier New', monospace; font-size: 26px; font-weight: 700;
+    padding: 14px; border-radius: 10px; text-align: right; min-height: 50px;
+    overflow: hidden; word-break: break-all;
+  }
+  .calc button {
+    padding: 12px; font-size: 18px; font-weight: 800;
+    border: none; border-radius: 8px; cursor: pointer; font-family: inherit;
+    background: #374151; color: white;
+  }
+  .calc button.op { background: var(--c3); color: #1f2937; }
+  .calc button.eq { background: var(--c1); }
+  .calc button.clr { background: #6b7280; }
+  .calc button:active { transform: translateY(1px); }
+
+  /* Results */
+  .results h1 { font-size: 36px; margin: 0 0 8px; }
+  .scorebig {
+    font-size: 72px; font-weight: 900; line-height: 1; margin: 16px 0;
+  }
+  .badge {
+    display: inline-block; padding: 6px 14px; border-radius: 999px;
+    font-weight: 800; font-size: 14px; margin: 4px;
+  }
+  .stat-row { display: flex; gap: 20px; justify-content: center; margin: 16px 0; flex-wrap: wrap; }
+  .stat { text-align: center; }
+  .stat .big { font-size: 28px; font-weight: 900; }
+  .stat .lbl { font-size: 12px; color: var(--muted); text-transform: uppercase; font-weight: 700; }
+
+  /* Mode color accents (applied dynamically) */
+  .accent-1 { --acc: var(--c1); }
+  .accent-2 { --acc: var(--c2); }
+  .accent-3 { --acc: var(--c3); }
+  .accent-4 { --acc: var(--c4); }
+  .accent-5 { --acc: var(--c5); }
+  .accent-6 { --acc: var(--c6); }
+  .accent-1 .mode-tag, .accent-2 .mode-tag, .accent-3 .mode-tag,
+  .accent-4 .mode-tag, .accent-5 .mode-tag, .accent-6 .mode-tag {
+    border-color: var(--acc); color: var(--acc);
+  }
+  .accent-1 .progress > div, .accent-2 .progress > div, .accent-3 .progress > div,
+  .accent-4 .progress > div, .accent-5 .progress > div, .accent-6 .progress > div {
+    background: var(--acc);
+  }
+
+  .footer-row {
+    margin-top: 20px; display: flex; justify-content: space-between; gap: 12px;
+  }
+</style>
+<style>:root{--grade:#F2A5CE;--deep:#611240;--cream:#fffdf7;--clay:inset 2px 3px 4px #ffffffb3,inset -3px -5px 7px #24122221,0 5px 0 color-mix(in srgb,var(--deep) 42%,transparent),0 10px 20px #32212c20}
+body{background:radial-gradient(ellipse at top left,var(--cream),transparent 65%),var(--grade)!important;font-family:'Avenir Next',Arial,sans-serif}
+h1,h2,h3,.brand-font,.game-title{font-family:'Avenir Next',Arial,sans-serif!important;font-weight:900;letter-spacing:-.025em}
+button:focus-visible,select:focus-visible,[tabindex]:focus-visible{outline:4px solid #1471b8;outline-offset:3px}
+button:not(:disabled){cursor:pointer}
+.setup-box,.mode-card,.play-card,.stat-box,.win-card,.topbar,.question-card,.results-card,main.rounded-3xl,.card,.passage,.card-front,.card-back,.backface-hidden,.dialogue-panel,#cabinet,.btn-touch,.rounded-2xl.shadow-lg{border:3px solid color-mix(in srgb,var(--deep) 45%,white);border-radius:22px;box-shadow:var(--clay)!important}
+button:not(.remove-btn):not(.crossword-cell),select{box-shadow:inset 1px 2px 2px #ffffff69,inset -1px -3px 4px #0002,0 3px 0 #29192844;border-radius:14px}
+button:active:not(:disabled){translate:0 2px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
+:root{--bg:#fceaf4;--ink:#42112e;--border:#c899b3}.mode-card{text-align:left;font:inherit;color:var(--ink)}.topbar{background:#fffdf7;padding:14px 20px}.logo,.menu-title{color:var(--deep)}</style></head>
+<body>
+<div id="app"></div>
+
+<script>
+/* =================================================================
+   PERCENT POWER! — Marketplace Math
+   Six modes tied to Day 1–6 of the Marketplace Math Unit.
+   Each mode has a pool of 30+ unique base questions.
+   Each round randomly selects 10 from that pool.
+   Three difficulty levels:
+     EASY   = 2 multiple-choice options
+     MEDIUM = 4 multiple-choice options
+     HARD   = typed input (no choices)
+================================================================= */
+
+const QUESTIONS_PER_ROUND = 10;
+
+const DIFFICULTIES = ['easy', 'medium', 'hard'];
+const DIFF_META = {
+  easy:   { label: '🌱 Easy',   sub: '2 choices' },
+  medium: { label: '⚡ Medium', sub: '4 choices' },
+  hard:   { label: '🔥 Hard',   sub: 'type it in' }
+};
+
+// ---------- Utils ----------
+function rint(min, max) { return Math.floor(Math.random() * (max - min + 1)) + min; }
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+function shuffle(arr) {
+  const a = arr.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+function uniqStr(arr) {
+  const seen = new Set(); const out = [];
+  arr.forEach(x => { if (!seen.has(x)) { seen.add(x); out.push(x); } });
+  return out;
+}
+function fmt$(n) { return '$' + (Math.round(n*100)/100).toFixed(2).replace(/\.00$/, ''); }
+function fmtMoney(n) { return '$' + (Math.round(n*100)/100).toFixed(2); }
+
+// ---------- Generic builder ----------
+// Given a base question template and difficulty, produce a Question object.
+function buildMC(spec, difficulty) {
+  // spec: { prompt, visual?, bigText?, answer, distractors, explain, parser?, instruction?, showCalc?, tolerance? }
+  if (difficulty === 'hard') {
+    return {
+      kind: 'typed',
+      prompt: spec.prompt,
+      visual: spec.visual,
+      bigText: spec.bigText,
+      answer: spec.answer,
+      parser: spec.parser,
+      explain: spec.explain,
+      instruction: spec.instruction,
+      showCalc: spec.showCalc,
+      tolerance: spec.tolerance
+    };
+  }
+  const want = difficulty === 'easy' ? 2 : 4;
+  const pool = uniqStr(spec.distractors.filter(d => d !== spec.answer));
+  const picked = shuffle(pool).slice(0, want - 1);
+  const options = shuffle([spec.answer, ...picked]);
+  return {
+    kind: 'mc',
+    prompt: spec.prompt,
+    visual: spec.visual,
+    bigText: spec.bigText,
+    options,
+    answer: spec.answer,
+    explain: spec.explain,
+    showCalc: spec.showCalc
+  };
+}
+
+// Parsers for typed answers
+function parseMoney(raw) {
+  const cleaned = raw.replace(/[$\s,]/g, '');
+  const v = parseFloat(cleaned);
+  return isNaN(v) ? null : v;
+}
+function parseNumber(raw) {
+  const cleaned = raw.replace(/[%$\s,]/g, '');
+  const v = parseFloat(cleaned);
+  return isNaN(v) ? null : v;
+}
+
+// ---------- MODE 1: Grid Match ----------
+function pool1() {
+  const ns = [3, 5, 8, 10, 12, 15, 18, 20, 23, 25, 28, 30, 35, 40, 45, 50,
+              55, 60, 65, 70, 73, 75, 80, 85, 88, 90, 93, 95, 99, 7];
+  const types = ['percent', 'fraction', 'decimal'];
+  const out = [];
+  ns.forEach(n => types.forEach(t => out.push({ n, t })));
+  return out; // 30 × 3 = 90
+}
+function build1(base, difficulty) {
+  const { n, t } = base;
+  const explain = `${n} squares out of 100 are shaded. Fraction: ${n}/100 · Decimal: ${(n/100).toFixed(2)} · Percent: ${n}%.`;
+  let prompt, answer, distractors, parser;
+  if (t === 'percent') {
+    prompt = 'What percent of the grid is shaded?';
+    answer = n + '%';
+    distractors = [(100-n) + '%', (n/10).toFixed(1) + '%', n + '/100', (n/100).toFixed(2),
+                   (n*10) + '%', Math.max(1, n-1) + '%', Math.min(99, n+1) + '%'];
+    parser = (raw) => { const v = parseNumber(raw); return v !== null && v === n; };
+  } else if (t === 'fraction') {
+    prompt = 'What fraction of the grid is shaded?';
+    answer = n + '/100';
+    distractors = [n + '/10', (100-n) + '/100', n + '%', (n/100).toFixed(2),
+                   (n+1) + '/100', '100/' + n];
+    parser = (raw) => {
+      const s = raw.replace(/\s/g, '');
+      if (s === n + '/100') return true;
+      const m = s.match(/^(\d+)\/(\d+)$/);
+      if (m && parseInt(m[1]) === n && parseInt(m[2]) === 100) return true;
+      const v = parseNumber(raw);
+      return v !== null && v === n;
+    };
+  } else {
+    prompt = 'What decimal of the grid is shaded?';
+    answer = (n/100).toFixed(2);
+    distractors = [(n/10).toFixed(1), n.toString(), ((100-n)/100).toFixed(2), n + '%',
+                   (n/1000).toFixed(3), ((n+1)/100).toFixed(2)];
+    parser = (raw) => { const v = parseNumber(raw); return v !== null && Math.abs(v - n/100) < 0.005; };
+  }
+  return buildMC({
+    prompt,
+    visual: gridSVG(n),
+    answer,
+    distractors,
+    parser,
+    explain,
+    instruction: t === 'fraction' ? 'Type as X/100' : (t === 'decimal' ? 'Type the decimal (e.g., 0.45)' : 'Type the percent number')
+  }, difficulty);
+}
+function gridSVG(n) {
+  const cells = [];
+  for (let i = 0; i < 100; i++) {
+    const r = Math.floor(i / 10);
+    const c = i % 10;
+    const filled = i < n;
+    cells.push('<rect x="' + (c*22) + '" y="' + (r*22) + '" width="22" height="22" fill="' +
+               (filled?'#e85d5d':'#fff') + '" stroke="#333" stroke-width="1.5"/>');
+  }
+  return '<svg viewBox="0 0 220 220" width="220" height="220" xmlns="http://www.w3.org/2000/svg">' + cells.join('') + '</svg>';
+}
+
+// ---------- MODE 2: Benchmark Sort ----------
+// Binary categorization: 2 choices for Easy & Medium. Hard = typed first letter.
+function pool2() {
+  const out = [];
+  // Percent benchmarks
+  const quarters = [25, 50, 75];
+  const tenths = [10, 20, 30, 40, 60, 70, 80, 90];
+  quarters.forEach(v => out.push({ sub: 'percent', val: v, isQuarter: true }));
+  tenths.forEach(v => out.push({ sub: 'percent', val: v, isQuarter: false }));
+  // Prices: clean vs speed bump
+  const clean = [10, 20, 30, 40, 50, 60, 80, 100, 200, 150, 70];
+  const messy = [12.50, 13.75, 17.35, 19.99, 23.45, 27.80, 33.33, 41.20, 7.49, 11.99, 18.85];
+  clean.forEach(v => out.push({ sub: 'price', val: v, isClean: true }));
+  messy.forEach(v => out.push({ sub: 'price', val: v, isClean: false }));
+  return out; // 3 + 8 + 11 + 11 = 33
+}
+function build2(base, difficulty) {
+  if (base.sub === 'percent') {
+    const isQuarter = base.isQuarter;
+    const mcAnswer = isQuarter ? 'Quarter Benchmark' : 'Tenth Benchmark';
+    const explain = isQuarter
+      ? `${base.val}% is a QUARTER benchmark (25%, 50%, 75% split a whole into quarters).`
+      : `${base.val}% is a TENTH benchmark (10%, 20%, ... 90% split a whole into tenths).`;
+    const parser = (raw) => {
+      const r = raw.trim().toLowerCase();
+      if (isQuarter) return r === 'q' || r === 'quarter' || r === 'quarters' || r === 'quarter benchmark';
+      return r === 't' || r === 'tenth' || r === 'tenths' || r === 'tenth benchmark';
+    };
+    if (difficulty === 'hard') {
+      return {
+        kind: 'typed', prompt: 'Sort this percentage:', bigText: base.val + '%',
+        answer: isQuarter ? 'Q (Quarter)' : 'T (Tenth)',
+        parser, explain,
+        instruction: 'Type Q for Quarter, T for Tenth.'
+      };
+    }
+    return {
+      kind: 'mc', prompt: 'Sort this percentage:', bigText: base.val + '%',
+      options: shuffle(['Quarter Benchmark', 'Tenth Benchmark']),
+      answer: mcAnswer, explain
+    };
+  } else {
+    const isClean = base.isClean;
+    const mcAnswer = isClean ? 'Clean Price' : 'Speed Bump';
+    const explain = isClean
+      ? `${fmt$(base.val)} is a CLEAN price — easy to split for mental math.`
+      : `${fmt$(base.val)} is a SPEED BUMP — uneven cents make mental math tough. Use a calculator!`;
+    const parser = (raw) => {
+      const r = raw.trim().toLowerCase();
+      if (isClean) return r === 'c' || r === 'clean' || r === 'clean price';
+      return r === 's' || r === 'speed bump' || r === 'speedbump' || r === 'bump';
+    };
+    if (difficulty === 'hard') {
+      return {
+        kind: 'typed', prompt: 'Is this price clean or a speed bump?', bigText: fmt$(base.val),
+        answer: isClean ? 'C (Clean)' : 'S (Speed Bump)',
+        parser, explain,
+        instruction: 'Type C for Clean, S for Speed Bump.'
+      };
+    }
+    return {
+      kind: 'mc', prompt: 'Is this price clean or a speed bump?', bigText: fmt$(base.val),
+      options: shuffle(['Clean Price', 'Speed Bump']),
+      answer: mcAnswer, explain
+    };
+  }
+}
+
+// ---------- MODE 3: Mental Math ----------
+function pool3() {
+  const prices = [10, 20, 40, 50, 60, 80, 100];
+  const pcts = [10, 25, 50, 75, 100];
+  const out = [];
+  prices.forEach(p => pcts.forEach(c => out.push({ price: p, pct: c })));
+  return out; // 35
+}
+function build3(base, difficulty) {
+  const { price, pct } = base;
+  const ans = (price * pct) / 100;
+  let strategy = '';
+  if (pct === 50) strategy = `50% means HALF. ${fmt$(price)} ÷ 2 = ${fmt$(ans)}.`;
+  else if (pct === 25) strategy = `25% means a QUARTER. ${fmt$(price)} ÷ 4 = ${fmt$(ans)}.`;
+  else if (pct === 10) strategy = `10% = ${fmt$(price)} ÷ 10 = ${fmt$(ans)}.`;
+  else if (pct === 75) strategy = `75% = 50% + 25% = ${fmt$(price/2)} + ${fmt$(price/4)} = ${fmt$(ans)}.`;
+  else if (pct === 100) strategy = `100% is the WHOLE thing. The answer is ${fmt$(ans)}.`;
+
+  const distractors = uniqStr([
+    fmt$(price * pct),       // forgot to divide
+    fmt$(price - ans),       // gave the remainder
+    fmt$(ans * 2),           // off by 2x
+    fmt$(ans / 2),           // half the answer
+    fmt$(price + ans),       // added
+    fmt$(price - pct/10),
+    fmt$(price * (pct/100) * 2)
+  ].filter(d => d !== fmt$(ans)));
+
+  return buildMC({
+    prompt: `What is ${pct}% of ${fmt$(price)}?`,
+    answer: fmt$(ans),
+    distractors,
+    parser: (raw) => { const v = parseMoney(raw); return v !== null && Math.abs(v - ans) < 0.01; },
+    explain: strategy,
+    instruction: 'Type the dollar amount.'
+  }, difficulty);
+}
+
+// ---------- MODE 4: Sale Price ----------
+function pool4() {
+  const prices = [10, 20, 40, 50, 60, 80, 100, 200];
+  const pcts = [10, 25, 50, 75];
+  const out = [];
+  prices.forEach(p => pcts.forEach(c => out.push({ price: p, pct: c })));
+  return out; // 32
+}
+function build4(base, difficulty) {
+  const { price, pct } = base;
+  const discount = (price * pct) / 100;
+  const final = price - discount;
+  const distractors = uniqStr([
+    fmt$(discount),
+    fmt$(price + discount),
+    fmt$(price - pct),
+    fmt$(price / 2),
+    fmt$(final - 1),
+    fmt$(final + 1),
+    fmt$(price * 2 - discount)
+  ].filter(d => d !== fmt$(final)));
+  return buildMC({
+    prompt: `An item costs ${fmt$(price)}. It's ${pct}% off. What's the final sale price?`,
+    answer: fmt$(final),
+    distractors,
+    parser: (raw) => { const v = parseMoney(raw); return v !== null && Math.abs(v - final) < 0.01; },
+    explain: `Step 1: Discount = ${pct}% of ${fmt$(price)} = ${fmt$(discount)}. Step 2: ${fmt$(price)} − ${fmt$(discount)} = ${fmt$(final)}.`,
+    instruction: 'Type the dollar amount.'
+  }, difficulty);
+}
+
+// ---------- MODE 5: Calculator Mode ----------
+function pool5() {
+  const prices = [8.99, 12.50, 13.50, 14.75, 16.80, 18.99, 22.40, 24.99, 27.50, 31.25];
+  const pcts = [5, 12, 15, 18, 22, 30, 35, 40];
+  const out = [];
+  prices.forEach(p => pcts.forEach(c => out.push({ price: p, pct: c })));
+  return out; // 80
+}
+function build5(base, difficulty) {
+  const { price, pct } = base;
+  const mult = pct / 100;
+  const discountRaw = price * mult;
+  const discount = Math.round(discountRaw * 100) / 100;
+  const final = Math.round((price - discount) * 100) / 100;
+  const explain = `Multiplier: ${pct}% = ${mult}. Discount: ${fmtMoney(price)} × ${mult} = ${discountRaw.toFixed(4)} → rounded to ${fmtMoney(discount)}. Sale price: ${fmtMoney(price)} − ${fmtMoney(discount)} = ${fmtMoney(final)}.`;
+  const distractors = uniqStr([
+    fmtMoney(discount),
+    fmtMoney(price + discount),
+    fmtMoney(price - pct/100),
+    fmtMoney(final + 0.01),
+    fmtMoney(final - 0.01),
+    fmtMoney(Math.round(price * (1 - mult) * 10) / 10)
+  ].filter(d => d !== fmtMoney(final)));
+  return buildMC({
+    prompt: `An item costs ${fmtMoney(price)}. It's ${pct}% off. What's the final sale price?`,
+    answer: fmtMoney(final),
+    distractors,
+    parser: (raw) => { const v = parseMoney(raw); return v !== null && Math.abs(v - final) <= 0.02; },
+    explain,
+    instruction: 'Use the calculator. Round to the nearest cent.',
+    showCalc: true,
+    tolerance: 0.02
+  }, difficulty);
+}
+
+// ---------- MODE 6: Rule of 100 ----------
+function pool6() {
+  const underItems = [
+    { name: 'a friendship bracelet', price: 5 },
+    { name: 'a candle', price: 10 },
+    { name: 'a notebook', price: 20 },
+    { name: 'a stuffed toy', price: 25 },
+    { name: 'a board game', price: 40 },
+    { name: 'a hoodie', price: 50 },
+    { name: 'a watch', price: 80 },
+    { name: 'a backpack', price: 60 },
+    { name: 'a poster', price: 15 },
+    { name: 'a snack pack', price: 8 }
+  ];
+  const overItems = [
+    { name: 'a bike', price: 200 },
+    { name: 'a tablet', price: 300 },
+    { name: 'a leather jacket', price: 400 },
+    { name: 'a telescope', price: 500 },
+    { name: 'a guitar', price: 250 },
+    { name: 'a drone', price: 350 }
+  ];
+  const pcts = [10, 20, 25, 50];
+  const out = [];
+  underItems.forEach(it => pcts.forEach(p => out.push({ item: it, pct: p, isUnder: true })));
+  overItems.forEach(it => pcts.forEach(p => out.push({ item: it, pct: p, isUnder: false })));
+  return out; // 10*4 + 6*4 = 64
+}
+function build6(base, difficulty) {
+  const { item, pct, isUnder } = base;
+  const dollarOff = item.price * pct / 100;
+  const dollarStr = dollarOff % 1 === 0 ? '$' + dollarOff : '$' + dollarOff.toFixed(2);
+  const a = pct + '% OFF';
+  const b = dollarStr + ' OFF';
+  const answer = isUnder ? a : b;
+  const explain = isUnder
+    ? `Under $100, the PERCENT sounds bigger. "${pct}" feels larger than "${dollarOff}", even though savings are equal.`
+    : `Over $100, the DOLLAR amount sounds bigger. "${dollarOff}" feels larger than "${pct}", even though savings are equal.`;
+  const parser = (raw) => {
+    const r = raw.trim();
+    if (isUnder) return r === '%' || r.toLowerCase() === 'percent' || r.toLowerCase() === 'p';
+    return r === '$' || r.toLowerCase() === 'dollar' || r.toLowerCase() === 'd' || r.toLowerCase() === 'dollars';
+  };
+  if (difficulty === 'hard') {
+    return {
+      kind: 'typed',
+      prompt: `You're selling ${item.name} for ${fmt$(item.price)}. Both signs give the SAME discount. Which sign "sounds bigger" to customers?`,
+      bigText: `${a}   vs   ${b}`,
+      answer: isUnder ? '%' : '$',
+      parser, explain,
+      instruction: 'Type % for percent-off, $ for dollar-off.'
+    };
+  }
+  return {
+    kind: 'mc',
+    prompt: `You're selling ${item.name} for ${fmt$(item.price)}. Both signs give the SAME discount. Which sign "sounds bigger" to customers?`,
+    options: shuffle([a, b]),
+    answer, explain
+  };
+}
+
+// ---------- MODES TABLE ----------
+const MODES = [
+  { id:1, color:'c1', accent:'accent-1', title:'Grid Match',     lesson:'Day 1 · The Percent Symbol',       blurb:'See a shaded 100-grid. Find the matching percent, fraction, or decimal.', binary:false, pool:pool1, build:build1 },
+  { id:2, color:'c2', accent:'accent-2', title:'Benchmark Sort', lesson:'Day 2 · Benchmark Categories',     blurb:'Quarter vs. Tenth benchmarks. Clean prices vs. Speed Bumps.',             binary:true,  pool:pool2, build:build2 },
+  { id:3, color:'c3', accent:'accent-3', title:'Mental Math',    lesson:'Day 3 · Price Anchoring',          blurb:'Find 10%, 25%, 50%, or 75% of a clean price using division.',             binary:false, pool:pool3, build:build3 },
+  { id:4, color:'c4', accent:'accent-4', title:'Sale Price',     lesson:'Day 4 · Final Sale Price',         blurb:'Two-step math: find the discount, then subtract from the original.',      binary:false, pool:pool4, build:build4 },
+  { id:5, color:'c5', accent:'accent-5', title:'Calculator',     lesson:'Day 5 · Messy Prices',             blurb:'Use the on-screen calculator. Round to the nearest cent.',                binary:false, pool:pool5, build:build5 },
+  { id:6, color:'c6', accent:'accent-6', title:'Rule of 100',    lesson:'Day 6 · Strategic Pricing',        blurb:'Pick the sign that "sounds bigger" — % off or $ off.',                    binary:true,  pool:pool6, build:build6 }
+];
+
+// ---------- State ----------
+const state = {
+  screen: 'menu', // 'name' | 'menu' | 'play' | 'results'
+  name: 'Player 1',
+  difficulty: 'medium',
+  modeId: null,
+  questions: [],
+  qIndex: 0,
+  score: 0,
+  streak: 0,
+  bestStreak: 0,
+  startTime: 0,
+  answered: false
+};
+
+// ---------- Rendering ----------
+const app = document.getElementById('app');
+
+function render() {
+  app.innerHTML = '';
+  app.appendChild(renderTopbar());
+  if (state.screen === 'menu') app.appendChild(renderMenu());
+  else if (state.screen === 'play') app.appendChild(renderPlay());
+  else if (state.screen === 'results') app.appendChild(renderResults());
+}
+
+function el(tag, attrs, children) {
+  attrs = attrs || {}; children = children == null ? [] : children;
+  const e = document.createElement(tag);
+  for (const k in attrs) {
+    if (k === 'class') e.className = attrs[k];
+    else if (k === 'html') e.innerHTML = attrs[k];
+    else if (k === 'style') e.setAttribute('style', attrs[k]);
+    else if (k.startsWith('on')) e.addEventListener(k.slice(2), attrs[k]);
+    else e.setAttribute(k, attrs[k]);
+  }
+  (Array.isArray(children) ? children : [children]).forEach(c => {
+    if (c == null) return;
+    if (typeof c === 'string') e.appendChild(document.createTextNode(c));
+    else e.appendChild(c);
+  });
+  return e;
+}
+
+function renderTopbar() {
+  const left = el('div', { class: 'logo', html: 'Percent <span class="pct">Power!</span>' });
+  return el('div', {class:'topbar'}, [left]);
+}
+
+function renderMenu() {
+  const wrap = el('div');
+  wrap.appendChild(el('h2', { class: 'menu-title' }, 'Choose a mode'));
+
+
+  // Difficulty selector
+  const diffRow = el('div', { class: 'diff-row' });
+  diffRow.appendChild(el('span', { class: 'diff-label' }, 'Difficulty:'));
+  const pills = el('div', { class: 'diff-pills' });
+  DIFFICULTIES.forEach(d => {
+    const meta = DIFF_META[d];
+    const isActive = state.difficulty === d;
+    const pill = el('button', {
+      class: 'diff-pill' + (isActive ? ' active' : ''),
+      onclick: () => { state.difficulty = d; render(); }
+    });
+    pill.innerHTML = meta.label + ' <span class="sub">' + meta.sub + '</span>';
+    pills.appendChild(pill);
+  });
+  diffRow.appendChild(pills);
+  wrap.appendChild(diffRow);
+
+  const grid = el('div', { class: 'mode-grid' });
+  MODES.forEach(m => {
+    const card = el('button', { class: 'mode-card', onclick: () => startMode(m.id) });
+    card.style.borderTopColor = `var(--${m.color})`;
+    const num = el('div', { class: 'num' }, String(m.id));
+    num.style.background = `var(--${m.color})`;
+    card.appendChild(num);
+    card.appendChild(el('h3', {}, m.title));
+
+    card.appendChild(el('p', {}, m.blurb));
+    grid.appendChild(card);
+  });
+  wrap.appendChild(grid);
+  return wrap;
+}
+
+function startMode(modeId) {
+  state.modeId = modeId;
+  const mode = MODES.find(m => m.id === modeId);
+  const allBases = mode.pool();
+  const picked = shuffle(allBases).slice(0, QUESTIONS_PER_ROUND);
+  state.questions = picked.map(b => mode.build(b, state.difficulty));
+  state.qIndex = 0;
+  state.score = 0;
+  state.streak = 0;
+  state.bestStreak = 0;
+  state.answered = false;
+  state.startTime = Date.now();
+  state.screen = 'play';
+  render();
+}
+
+function renderPlay() {
+  const mode = MODES.find(m => m.id === state.modeId);
+  const q = state.questions[state.qIndex];
+  const wrap = el('div', { class: mode.accent });
+
+  const head = el('div', { class: 'play-head' });
+  head.appendChild(el('span', { class: 'mode-tag' }, `Mode ${mode.id}: ${mode.title} · ${DIFF_META[state.difficulty].label}`));
+  head.appendChild(el('span', { class: 'score-chip' },
+    `Q ${state.qIndex + 1} / ${QUESTIONS_PER_ROUND}  ·  Score: ${state.score}  ·  🔥 ${state.streak}`));
+  wrap.appendChild(head);
+
+  const prog = el('div', { class: 'progress' });
+  const fill = el('div'); fill.style.width = ((state.qIndex / QUESTIONS_PER_ROUND) * 100) + '%';
+  prog.appendChild(fill); wrap.appendChild(prog);
+
+  const qcard = el('div', { class: 'qcard' });
+  qcard.appendChild(el('div', { class: 'qprompt' }, q.prompt));
+
+  if (q.visual) qcard.appendChild(el('div', { class: 'qvisual', html: q.visual }));
+  if (q.bigText) {
+    const big = el('div', { class: 'qvisual' });
+    big.innerHTML = '<div style="font-size:54px;font-weight:900;color:var(--acc);padding:20px 40px;background:#fff;border:4px solid var(--acc);border-radius:20px;text-align:center;">' + q.bigText + '</div>';
+    qcard.appendChild(big);
+  }
+
+  if (q.kind === 'mc') {
+    const optClass = 'opts' + (q.options.length === 2 ? ' two-col' : '');
+    const opts = el('div', { class: optClass });
+    q.options.forEach(o => {
+      opts.appendChild(el('button', {
+        class: 'opt',
+        onclick: e => handleMCAnswer(e.currentTarget, o, q)
+      }, o));
+    });
+    qcard.appendChild(opts);
+    if (q.showCalc) qcard.appendChild(buildCalculator());
+  } else if (q.kind === 'typed') {
+    if (q.showCalc) {
+      const wrap2 = el('div', { class: 'calc-wrap' });
+      const left = el('div');
+      const typed = el('div', { class: 'typed' });
+      const dollar = el('span', { html: '<span style="font-size:28px;font-weight:900;color:var(--muted);">$</span>' });
+      const input = el('input', { type: 'text', inputmode: 'decimal', placeholder: '0.00', id: 'ans' });
+      const submit = el('button', { class: 'btn', onclick: () => handleTypedAnswer(input, q) }, 'Submit');
+      input.addEventListener('keydown', e => { if (e.key === 'Enter') handleTypedAnswer(input, q); });
+      typed.appendChild(dollar); typed.appendChild(input); typed.appendChild(submit);
+      left.appendChild(typed);
+      if (q.instruction) left.appendChild(el('div', { class: 'typed-hint' }, q.instruction));
+      wrap2.appendChild(left);
+      wrap2.appendChild(buildCalculator());
+      qcard.appendChild(wrap2);
+      setTimeout(() => input.focus(), 50);
+    } else {
+      const typed = el('div', { class: 'typed' });
+      const input = el('input', { type: 'text', placeholder: 'Answer', id: 'ans' });
+      const submit = el('button', { class: 'btn', onclick: () => handleTypedAnswer(input, q) }, 'Submit');
+      input.addEventListener('keydown', e => { if (e.key === 'Enter') handleTypedAnswer(input, q); });
+      typed.appendChild(input); typed.appendChild(submit);
+      qcard.appendChild(typed);
+      if (q.instruction) qcard.appendChild(el('div', { class: 'typed-hint' }, q.instruction));
+      setTimeout(() => input.focus(), 50);
+    }
+  }
+
+  qcard.appendChild(el('div', { class: 'feedback', id: 'fb' }));
+  wrap.appendChild(qcard);
+
+  const foot = el('div', { class: 'footer-row' });
+  foot.appendChild(el('button', { class: 'btn ghost small', onclick: backToMenu }, '← Back to menu'));
+  wrap.appendChild(foot);
+
+  return wrap;
+}
+
+function backToMenu() {
+  if (state.qIndex > 0 && state.qIndex < QUESTIONS_PER_ROUND && !confirm('Leave this round? Your progress will be lost.')) return;
+  state.screen = 'menu';
+  render();
+}
+
+function handleMCAnswer(btn, choice, q) {
+  if (state.answered) return;
+  state.answered = true;
+  const isRight = choice === q.answer;
+  const allBtns = btn.parentElement.querySelectorAll('.opt');
+  allBtns.forEach(b => {
+    if (b.textContent === q.answer) b.classList.add('correct');
+    else if (b === btn && !isRight) b.classList.add('wrong');
+    else b.classList.add('dim');
+    b.disabled = true;
+  });
+  showFeedback(isRight, q.explain);
+}
+
+function handleTypedAnswer(input, q) {
+  if (state.answered) return;
+  const raw = input.value.trim();
+  if (raw === '') return;
+  state.answered = true;
+  const isRight = q.parser ? q.parser(raw) : (raw.toLowerCase() === String(q.answer).toLowerCase());
+  input.disabled = true;
+  let extra = '';
+  if (!isRight) extra = ` You typed "${raw}". The answer is "${q.answer}".`;
+  showFeedback(isRight, q.explain + extra);
+}
+
+function showFeedback(isRight, explain) {
+  if (isRight) {
+    state.score++;
+    state.streak++;
+    if (state.streak > state.bestStreak) state.bestStreak = state.streak;
+  } else state.streak = 0;
+  const fb = document.getElementById('fb');
+  fb.className = 'feedback show ' + (isRight ? 'ok' : 'no');
+  fb.innerHTML = '';
+  fb.appendChild(el('div', {}, (isRight ? '✓ Correct! ' : '✗ Not quite. ') + explain));
+  const nextLbl = state.qIndex + 1 >= QUESTIONS_PER_ROUND ? 'See Results →' : 'Next Question →';
+  fb.appendChild(el('button', { class: 'next', onclick: nextQuestion }, nextLbl));
+}
+
+function nextQuestion() {
+  state.qIndex++;
+  state.answered = false;
+  if (state.qIndex >= QUESTIONS_PER_ROUND) state.screen = 'results';
+  render();
+}
+
+function renderResults() {
+  const mode = MODES.find(m => m.id === state.modeId);
+  const elapsed = Math.round((Date.now() - state.startTime) / 1000);
+  const mm = Math.floor(elapsed / 60);
+  const ss = (elapsed % 60).toString().padStart(2, '0');
+  const pct = Math.round((state.score / QUESTIONS_PER_ROUND) * 100);
+
+  let badge, msg;
+  if (pct === 100) { badge = '🏆 PERCENT CHAMPION'; msg = 'Perfect round! Try a harder difficulty.'; }
+  else if (pct >= 80) { badge = '⭐ STRONG WORK'; msg = "Solid! You've got this lesson down."; }
+  else if (pct >= 60) { badge = '👍 GETTING THERE'; msg = 'Good effort. Try again to lock it in.'; }
+  else { badge = '💪 KEEP PRACTICING'; msg = 'Review the explanations and run it back.'; }
+
+  const card = el('div', { class: 'center-card results' });
+  card.appendChild(el('h1', {}, `Round Complete!`));
+  card.appendChild(el('p', {}, `${state.name} · ${mode.title} · ${DIFF_META[state.difficulty].label}`));
+  card.appendChild(el('div', { class: 'scorebig' }, `${state.score} / ${QUESTIONS_PER_ROUND}`));
+  card.appendChild(el('div', { class: 'badge' }, badge));
+
+  const stats = el('div', { class: 'stat-row' });
+  stats.appendChild(el('div', { class: 'stat' }, [
+    el('div', { class: 'big' }, pct + '%'),
+    el('div', { class: 'lbl' }, 'Accuracy')
+  ]));
+  stats.appendChild(el('div', { class: 'stat' }, [
+    el('div', { class: 'big' }, `${mm}:${ss}`),
+    el('div', { class: 'lbl' }, 'Time')
+  ]));
+  stats.appendChild(el('div', { class: 'stat' }, [
+    el('div', { class: 'big' }, '🔥 ' + state.bestStreak),
+    el('div', { class: 'lbl' }, 'Best Streak')
+  ]));
+  card.appendChild(stats);
+  card.appendChild(el('p', { html: `<em>${msg}</em>` }));
+
+  const row = el('div', { class: 'footer-row' });
+  row.appendChild(el('button', { class: 'btn ghost', onclick: () => startMode(state.modeId) }, '↻ Play this mode again'));
+  row.appendChild(el('button', { class: 'btn', onclick: () => { state.screen = 'menu'; render(); } }, 'Choose another mode →'));
+  card.appendChild(row);
+
+  return card;
+}
+
+// ---------- Calculator ----------
+function buildCalculator() {
+  let display = '0', prev = null, op = null, resetNext = false;
+  const wrap = el('div', { class: 'calc' });
+  const disp = el('div', { class: 'disp' }, display);
+  wrap.appendChild(disp);
+  function update() { disp.textContent = display; }
+  function inputDigit(d) {
+    if (resetNext || display === '0') { display = d; resetNext = false; }
+    else display += d;
+    update();
+  }
+  function inputDot() {
+    if (resetNext) { display = '0.'; resetNext = false; }
+    else if (!display.includes('.')) display += '.';
+    update();
+  }
+  function setOp(o) {
+    if (op && prev !== null && !resetNext) compute();
+    prev = parseFloat(display); op = o; resetNext = true;
+  }
+  function compute() {
+    if (op === null || prev === null) return;
+    const cur = parseFloat(display); let r = 0;
+    if (op === '+') r = prev + cur;
+    else if (op === '-') r = prev - cur;
+    else if (op === '*') r = prev * cur;
+    else if (op === '/') r = cur === 0 ? 0 : prev / cur;
+    display = Number(r.toFixed(6)).toString();
+    op = null; prev = null; resetNext = true; update();
+  }
+  function clear() { display = '0'; prev = null; op = null; resetNext = false; update(); }
+  const layout = [
+    ['C', 'clr', clear],
+    ['÷', 'op', () => setOp('/')],
+    ['×', 'op', () => setOp('*')],
+    ['⌫', 'clr', () => { display = display.slice(0, -1) || '0'; update(); }],
+    ['7', '', () => inputDigit('7')],
+    ['8', '', () => inputDigit('8')],
+    ['9', '', () => inputDigit('9')],
+    ['−', 'op', () => setOp('-')],
+    ['4', '', () => inputDigit('4')],
+    ['5', '', () => inputDigit('5')],
+    ['6', '', () => inputDigit('6')],
+    ['+', 'op', () => setOp('+')],
+    ['1', '', () => inputDigit('1')],
+    ['2', '', () => inputDigit('2')],
+    ['3', '', () => inputDigit('3')],
+    ['=', 'eq', compute],
+    ['0', 'wide', () => inputDigit('0')],
+    ['.', '', inputDot],
+    ['=', 'eq', compute]
+  ];
+  layout.forEach(([label, cls, fn]) => {
+    const b = el('button', { class: cls, onclick: fn }, label);
+    if (cls === 'wide') b.style.gridColumn = 'span 2';
+    wrap.appendChild(b);
+  });
+  return wrap;
+}
+
+// ---------- Boot ----------
+render();
+</script>
+</body>
+</html>
